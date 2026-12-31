@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Vault Inbox">
+  <meta name="theme-color" content="#0f1117">
+  <title>Vault Inbox</title>
+  <style>
+    :root {
+      --bg-primary: #0f1117;
+      --bg-surface: #181b24;
+      --bg-elevated: #212634;
+      --bg-input: #12151d;
+      --border: #2d3345;
+      --border-focus: #6366f1;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --accent-soft: rgba(99, 102, 241, 0.16);
+      --success: #10b981;
+      --success-bg: rgba(16, 185, 129, 0.12);
+      --success-border: rgba(16, 185, 129, 0.35);
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.12);
+      --danger-border: rgba(239, 68, 68, 0.35);
+      --warning: #f59e0b;
+      --warning-bg: rgba(245, 158, 11, 0.12);
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+      min-height: 100dvh;
+    }
+
+    .app-container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: calc(env(safe-area-inset-top, 0px) + 14px) 16px calc(env(safe-area-inset-bottom, 0px) + 28px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 2px 4px;
+    }
+
+    .app-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .app-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .app-badge.ready {
+      color: #34d399;
+      background: var(--success-bg);
+      border-color: var(--success-border);
+    }
+
+    .app-badge.unconfigured {
+      color: #fbbf24;
+      background: var(--warning-bg);
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+    }
+
+    /* Collapsible Settings Panel */
+    details.settings-card {
+      padding: 0;
+      overflow: hidden;
+    }
+
+    details.settings-card > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 600;
+      font-size: 0.95rem;
+      user-select: none;
+    }
+
+    details.settings-card > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .summary-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chevron {
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      transition: transform 0.2s ease;
+    }
+
+    details.settings-card[open] .chevron {
+      transform: rotate(180deg);
+    }
+
+    .settings-body {
+      padding: 4px 16px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .settings-note {
+      margin: 8px 0 0;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 480px) {
+      .field-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    /* Keep inputs >= 16px to prevent iOS Safari zoom on focus */
+    input[type="text"],
+    input[type="password"],
+    textarea {
+      width: 100%;
+      background: var(--bg-input);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 12px;
+      font-size: 16px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="text"]:focus,
+    input[type="password"]:focus,
+    textarea:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    textarea#markdownInput {
+      min-height: 210px;
+      resize: vertical;
+      line-height: 1.55;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Hiragino Sans", monospace;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .section-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 0;
+    }
+
+    .char-counter {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .btn-row.bottom-row {
+      margin-bottom: 0;
+      margin-top: 4px;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 12px 14px;
+      min-height: 46px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.06s ease;
+      user-select: none;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border-color: var(--border);
+      flex: 1;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #2a3042;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      border-color: var(--border);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      color: #f87171;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .btn-danger-ghost:hover:not(:disabled) {
+      background: var(--danger-bg);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      width: 100%;
+      min-height: 54px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.32);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-save-settings {
+      background: var(--accent);
+      color: #ffffff;
+      flex: 1;
+    }
+
+    .btn-save-settings:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    /* Tool selection chips */
+    .meta-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .chip-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .chip-btn {
+      min-height: 44px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .chip-btn.active {
+      background: var(--accent-soft);
+      color: #c7d2fe;
+      border-color: var(--accent);
+    }
+
+    /* Checkbox option */
+    .checkbox-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-row.detected {
+      border-color: rgba(99, 102, 241, 0.55);
+      background: rgba(99, 102, 241, 0.08);
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin: 1px 0 0;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .checkbox-text {
+      font-size: 0.84rem;
+      color: var(--text-primary);
+      line-height: 1.4;
+    }
+
+    .checkbox-sub {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      word-break: break-all;
+    }
+
+    /* Path Preview */
+    .preview-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .preview-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .preview-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .btn-mini {
+      min-height: 28px;
+      padding: 3px 8px;
+      font-size: 0.74rem;
+      border-radius: 6px;
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .preview-path {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.86rem;
+      color: #a5b4fc;
+      word-break: break-all;
+      line-height: 1.45;
+    }
+
+    /* Status / Result Box */
+    .status-box {
+      display: none;
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .status-box.visible {
+      display: block;
+    }
+
+    .status-box.success {
+      background: var(--success-bg);
+      border: 1px solid var(--success-border);
+      color: #d1fae5;
+    }
+
+    .status-box.error {
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: #fee2e2;
+    }
+
+    .status-box.info {
+      background: var(--warning-bg);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fef3c7;
+    }
+
+    .status-box a {
+      color: #6ee7b7;
+      font-weight: 700;
+      text-decoration: underline;
+    }
+
+    .status-title {
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .inline-notice {
+      display: none;
+      font-size: 0.82rem;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 10px;
+      background: var(--warning-bg);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+    }
+
+    .inline-notice.visible {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <main class="app-container">
+    <header class="app-header">
+      <h1 class="app-title">📥 Vault Inbox</h1>
+      <span id="configBadge" class="app-badge unconfigured">未設定</span>
+    </header>
+
+    <!-- 1. 設定パネル（折りたたみ式・初回未設定時のみ自動展開） -->
+    <details id="settingsPanel" class="card settings-card">
+      <summary>
+        <span class="summary-left">⚙️ GitHub 接続設定</span>
+        <span class="chevron">▼</span>
+      </summary>
+      <div class="settings-body">
+        <p class="settings-note">認証情報やリポジトリ設定はこの端末のブラウザ（localStorage）にのみ保存されます。</p>
+
+        <div class="field-grid">
+          <div class="field">
+            <label for="ownerInput">GitHub Owner</label>
+            <input id="ownerInput" type="text" placeholder="your-github-owner" autocomplete="off" autocapitalize="none" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="repoInput">Repository</label>
+            <input id="repoInput" type="text" placeholder="your-vault-repo" autocomplete="off" autocapitalize="none" spellcheck="false">
+          </div>
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label for="branchInput">Branch</label>
+            <input id="branchInput" type="text" value="main" placeholder="main" autocomplete="off" autocapitalize="none" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="targetDirInput">Target Directory</label>
+            <input id="targetDirInput" type="text" value="99_AI作成下書き" placeholder="99_AI作成下書き" autocomplete="off" spellcheck="false">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="patInput">Personal Access Token (PAT)</label>
+          <input id="patInput" type="password" placeholder="github_pat_..." autocomplete="off" autocapitalize="none" spellcheck="false">
+        </div>
+
+        <div class="btn-row bottom-row">
+          <button id="saveSettingsBtn" type="button" class="btn-save-settings">設定を保存</button>
+          <button id="clearSettingsBtn" type="button" class="btn-danger-ghost">設定をクリア</button>
+        </div>
+        <div id="settingsStatus" class="status-box" role="status" aria-live="polite"></div>
+      </div>
+    </details>
+
+    <!-- 2. Markdown入力エリア -->
+    <section class="card">
+      <div class="section-header">
+        <h2 class="section-title">Markdown 本文</h2>
+        <span id="charCount" class="char-counter">0 文字</span>
+      </div>
+
+      <div class="btn-row">
+        <button id="pasteBtn" type="button" class="btn-secondary">📋 クリップボードから貼り付け</button>
+        <button id="clearTextBtn" type="button" class="btn-ghost">クリア</button>
+      </div>
+
+      <div id="clipboardNotice" class="inline-notice" role="alert"></div>
+
+      <textarea
+        id="markdownInput"
+        placeholder="ChatGPTやGeminiで生成したMarkdownをここに貼り付け..."
+        spellcheck="false"
+      ></textarea>
+    </section>
+
+    <!-- 3. ファイル名自動生成＆微調整エリア -->
+    <section class="card meta-stack">
+      <div class="section-header" style="margin-bottom: 0;">
+        <h2 class="section-title">ファイル名設定</h2>
+      </div>
+
+      <label id="stripLineLabel" class="checkbox-row" for="stripFilenameLineCheckbox">
+        <input id="stripFilenameLineCheckbox" type="checkbox" checked>
+        <span class="checkbox-text">
+          先頭行の推奨ファイル名行を本文から取り除く
+          <span id="detectedLineInfo" class="checkbox-sub">先頭行に推奨ファイル名が含まれる場合、自動抽出して本文から1行除去します</span>
+        </span>
+      </label>
+
+      <div class="field">
+        <label>ツール識別子（source）</label>
+        <div class="chip-group" role="group" aria-label="ツール選択">
+          <button type="button" class="chip-btn active" data-tool="gemini">gemini</button>
+          <button type="button" class="chip-btn" data-tool="chatgpt">chatgpt</button>
+          <button type="button" class="chip-btn" data-tool="memo">memo</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="topicInput">トピック名</label>
+        <input id="topicInput" type="text" placeholder="自動抽出（手動編集も可）" autocomplete="off" spellcheck="false">
+      </div>
+
+      <div class="preview-box">
+        <div class="preview-header">
+          <span class="preview-label">保存先パス プレビュー（JST）</span>
+          <button id="refreshTimeBtn" type="button" class="btn-mini" title="現在時刻（JST）に更新">🕒 時刻更新</button>
+        </div>
+        <div id="pathPreview" class="preview-path"></div>
+      </div>
+    </section>
+
+    <!-- 4. 送信ボタン＆結果表示 -->
+    <section style="display: flex; flex-direction: column; gap: 12px;">
+      <button id="submitBtn" type="button" class="btn-primary">🚀 GitHubへ保存</button>
+      <div id="submitResult" class="status-box" role="status" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'vault_inbox_settings_v1';
+      const DEFAULT_BRANCH = 'main';
+      const DEFAULT_TARGET_DIR = '99_AI作成下書き';
+      const ALLOWED_TOOLS = ['gemini', 'chatgpt', 'memo'];
+
+      // DOM References
+      const settingsPanel = document.getElementById('settingsPanel');
+      const configBadge = document.getElementById('configBadge');
+      const ownerInput = document.getElementById('ownerInput');
+      const repoInput = document.getElementById('repoInput');
+      const branchInput = document.getElementById('branchInput');
+      const targetDirInput = document.getElementById('targetDirInput');
+      const patInput = document.getElementById('patInput');
+      const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+      const clearSettingsBtn = document.getElementById('clearSettingsBtn');
+      const settingsStatus = document.getElementById('settingsStatus');
+
+      const pasteBtn = document.getElementById('pasteBtn');
+      const clearTextBtn = document.getElementById('clearTextBtn');
+      const clipboardNotice = document.getElementById('clipboardNotice');
+      const markdownInput = document.getElementById('markdownInput');
+      const charCount = document.getElementById('charCount');
+
+      const stripLineLabel = document.getElementById('stripLineLabel');
+      const stripFilenameLineCheckbox = document.getElementById('stripFilenameLineCheckbox');
+      const detectedLineInfo = document.getElementById('detectedLineInfo');
+      const chipButtons = Array.from(document.querySelectorAll('.chip-btn'));
+      const topicInput = document.getElementById('topicInput');
+      const refreshTimeBtn = document.getElementById('refreshTimeBtn');
+      const pathPreview = document.getElementById('pathPreview');
+
+      const submitBtn = document.getElementById('submitBtn');
+      const submitResult = document.getElementById('submitResult');
+
+      // Application State
+      const state = {
+        selectedTool: 'gemini',
+        timestampJST: formatJSTTimestamp(new Date()),
+        timestampLockedFromExtract: false,
+        extractedExactFilename: null,
+        detectedHeaderLineRaw: null,
+        userEditedTool: false,
+        userEditedTopic: false,
+        isComposingTopic: false
+      };
+
+      /**
+       * Format Date as YYYYMMDD_HHMM in JST (UTC+9, no DST)
+       */
+      function formatJSTTimestamp(date = new Date()) {
+        const jstMs = date.getTime() + 9 * 60 * 60 * 1000;
+        const jstDate = new Date(jstMs);
+        const yyyy = String(jstDate.getUTCFullYear());
+        const mm = String(jstDate.getUTCMonth() + 1).padStart(2, '0');
+        const dd = String(jstDate.getUTCDate()).padStart(2, '0');
+        const hh = String(jstDate.getUTCHours()).padStart(2, '0');
+        const min = String(jstDate.getUTCMinutes()).padStart(2, '0');
+        return `${yyyy}${mm}${dd}_${hh}${min}`;
+      }
+
+      /**
+       * Escape string for RegExp
+       */
+      function escapeRegExp(str) {
+        return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      }
+
+      /**
+       * Sanitize topic string:
+       * - Remove forbidden path characters: / \ : * ? " < > |
+       * - Convert spaces to underscore
+       * - Allow only ASCII alphanumeric, hyphen, underscore, and safe Japanese characters
+       */
+      function sanitizeTopic(raw) {
+        if (!raw) return '';
+        let cleaned = String(raw)
+          .replace(/[/\\:*?"<>|\x00-\x1f\x7f]/g, '')
+          .trim()
+          .replace(/[\s\u3000]+/g, '_');
+
+        cleaned = cleaned.replace(
+          /[^A-Za-z0-9\-_\u3005-\u3007\u3040-\u309F\u30A0-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]/g,
+          ''
+        );
+
+        cleaned = cleaned
+          .replace(/_{2,}/g, '_')
+          .replace(/^[_-]+|[_-]+$/g, '')
+          .slice(0, 70);
+
+        return cleaned;
+      }
+
+      /**
+       * UTF-8 safe Base64 encoding using TextEncoder and Uint8Array (chunked to prevent call stack overflow)
+       */
+      function encodeBase64UTF8(text) {
+        const bytes = new TextEncoder().encode(text);
+        const chunkSize = 0x8000;
+        let binary = '';
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          const chunk = bytes.subarray(i, i + chunkSize);
+          binary += String.fromCharCode.apply(null, chunk);
+        }
+        return btoa(binary);
+      }
+
+      /**
+       * Encode repository file path segment-by-segment using encodeURIComponent
+       */
+      function encodeGitHubPath(rawPath) {
+        return rawPath
+          .split('/')
+          .map(seg => seg.trim())
+          .filter(Boolean)
+          .map(seg => encodeURIComponent(seg))
+          .join('/');
+      }
+
+      /**
+       * Normalize target directory input (strip leading/trailing slashes)
+       */
+      function getNormalizedTargetDir() {
+        const raw = targetDirInput.value.trim();
+        const trimmed = raw.replace(/^[/\\]+|[/\\]+$/g, '').replace(/\\/g, '/');
+        return trimmed || DEFAULT_TARGET_DIR;
+      }
+
+      /**
+       * Detect recommended filename line on the very first line of the pasted text.
+       * Example: 99_AI作成下書き/20261231_2130_gemini_topic.md
+       */
+      function detectRecommendedFilenameLine(markdownText) {
+        if (!markdownText) return null;
+
+        const firstNewlineIdx = markdownText.indexOf('\n');
+        const rawFirstLine = (firstNewlineIdx === -1 ? markdownText : markdownText.slice(0, firstNewlineIdx)).replace(/\r$/, '');
+        const trimmed = rawFirstLine.trim();
+        if (!trimmed || trimmed === '---') return null;
+
+        // Strip common decorative wrappers around a recommended filename line
+        let candidate = trimmed
+          .replace(/^(?:推奨)?(?:ファイル名|保存先|パス|filename|path)\s*[:：]\s*/i, '')
+          .replace(/^[#>*\-\s`]+/, '')
+          .replace(/[`*\s]+$/, '')
+          .trim();
+
+        const targetDir = getNormalizedTargetDir();
+        const dirAlternatives = Array.from(new Set([DEFAULT_TARGET_DIR, targetDir])).map(escapeRegExp).join('|');
+        const pattern = new RegExp(`^(?:(?:${dirAlternatives})\\/)(\\d{8}_\\d{4}_[^\\r\\n/\\\\:*?"<>|\`]+\\.md)$`);
+
+        const match = candidate.match(pattern);
+        if (!match) return null;
+
+        const filename = match[1];
+        // Parse YYYYMMDD_HHMM_{tool}_{topic}.md if possible
+        const partsMatch = filename.match(/^(\d{8}_\d{4})_([A-Za-z0-9\-]+?)_(.+)\.md$/);
+        let timestamp = filename.slice(0, 13);
+        let tool = null;
+        let topic = '';
+
+        if (partsMatch) {
+          timestamp = partsMatch[1];
+          const maybeTool = partsMatch[2].toLowerCase();
+          if (ALLOWED_TOOLS.includes(maybeTool)) {
+            tool = maybeTool;
+            topic = partsMatch[3];
+          } else {
+            topic = `${partsMatch[2]}_${partsMatch[3]}`;
+          }
+        } else {
+          const restMatch = filename.match(/^(\d{8}_\d{4})_(.+)\.md$/);
+          if (restMatch) {
+            timestamp = restMatch[1];
+            topic = restMatch[2];
+          }
+        }
+
+        return {
+          rawFirstLine,
+          filename,
+          timestamp,
+          tool,
+          topic: sanitizeTopic(topic)
+        };
+      }
+
+      /**
+       * Remove the first line (recommended filename line) from Markdown text.
+       * If YAML frontmatter immediately follows after blank line(s), remove those blank lines too so `---` starts on line 1.
+       */
+      function removeFirstLineFromMarkdown(markdownText) {
+        const withoutFirstLine = markdownText.replace(/^[^\r\n]*(?:\r?\n|$)/, '');
+        if (/^(?:\r?\n)+---(?:\r?\n|$)/.test(withoutFirstLine)) {
+          return withoutFirstLine.replace(/^(?:\r?\n)+/, '');
+        }
+        return withoutFirstLine.replace(/^\r?\n/, '');
+      }
+
+      /**
+       * Parse YAML frontmatter and first heading from Markdown body
+       */
+      function parseMarkdownMetadata(markdownText, hasRecommendedFirstLine) {
+        let body = hasRecommendedFirstLine ? removeFirstLineFromMarkdown(markdownText) : markdownText;
+        body = body.replace(/^\uFEFF/, '');
+
+        let sourceTool = null;
+        let yamlTitle = '';
+        let contentAfterFrontmatter = body;
+
+        // Match YAML frontmatter at top of body
+        const fmMatch = body.match(/^(?:[\t ]*\r?\n)*---[ \t]*\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/);
+        if (fmMatch) {
+          const yamlBlock = fmMatch[1];
+          contentAfterFrontmatter = body.slice(fmMatch[0].length);
+
+          const lines = yamlBlock.split(/\r?\n/);
+          for (const line of lines) {
+            const kv = line.match(/^\s*([A-Za-z0-9_-]+)\s*:\s*(.*)\s*$/);
+            if (!kv) continue;
+            const key = kv[1].toLowerCase();
+            let val = kv[2].trim();
+
+            // Strip surrounding single or double quotes
+            if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+              val = val.slice(1, -1).replace(/\\"/g, '"').trim();
+            } else {
+              // Remove unquoted inline comment if preceded by whitespace
+              val = val.replace(/\s+#.*$/, '').trim();
+            }
+
+            if (key === 'source' && val) {
+              const lower = val.toLowerCase();
+              if (lower.includes('gemini')) {
+                sourceTool = 'gemini';
+              } else if (lower.includes('chatgpt') || lower.includes('gpt') || lower.includes('openai')) {
+                sourceTool = 'chatgpt';
+              } else if (lower.includes('memo') || lower.includes('note')) {
+                sourceTool = 'memo';
+              }
+            } else if (key === 'title' && val) {
+              yamlTitle = val;
+            }
+          }
+        }
+
+        // Find first Markdown heading outside fenced code blocks
+        let firstHeading = '';
+        const contentLines = contentAfterFrontmatter.split(/\r?\n/);
+        let inCodeFence = false;
+        for (const line of contentLines) {
+          if (/^\s*(?:```|~~~)/.test(line)) {
+            inCodeFence = !inCodeFence;
+            continue;
+          }
+          if (inCodeFence) continue;
+          const headingMatch = line.match(/^\s*#{1,6}\s+(.+?)\s*#*$/);
+          if (headingMatch) {
+            firstHeading = headingMatch[1]
+              .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+              .replace(/[*`~]/g, '')
+              .trim();
+            if (firstHeading) break;
+          }
+        }
+
+        return {
+          sourceTool,
+          yamlTitle,
+          firstHeading
+        };
+      }
+
+      /**
+       * Analyze Markdown text and update filename controls
+       */
+      function analyzeMarkdown(markdownText, { forceOverrideManual = false } = {}) {
+        if (forceOverrideManual) {
+          state.userEditedTool = false;
+          state.userEditedTopic = false;
+          state.timestampJST = formatJSTTimestamp(new Date());
+          state.timestampLockedFromExtract = false;
+          state.extractedExactFilename = null;
+        }
+
+        const detected = detectRecommendedFilenameLine(markdownText);
+        const meta = parseMarkdownMetadata(markdownText, Boolean(detected));
+
+        if (detected) {
+          state.detectedHeaderLineRaw = detected.rawFirstLine;
+          stripLineLabel.classList.add('detected');
+          detectedLineInfo.textContent = `検出済み: ${detected.filename}`;
+
+          if (!state.userEditedTool && !state.userEditedTopic) {
+            state.timestampJST = detected.timestamp;
+            state.timestampLockedFromExtract = true;
+            state.extractedExactFilename = detected.filename;
+          }
+
+          if (!state.userEditedTool) {
+            if (detected.tool) {
+              setSelectedTool(detected.tool, false);
+            } else if (meta.sourceTool) {
+              setSelectedTool(meta.sourceTool, false);
+            }
+          }
+
+          if (!state.userEditedTopic) {
+            const fallbackTopic = sanitizeTopic(meta.yamlTitle || meta.firstHeading);
+            topicInput.value = detected.topic || fallbackTopic;
+          }
+        } else {
+          state.detectedHeaderLineRaw = null;
+          state.extractedExactFilename = null;
+          if (state.timestampLockedFromExtract) {
+            state.timestampLockedFromExtract = false;
+            state.timestampJST = formatJSTTimestamp(new Date());
+          }
+          stripLineLabel.classList.remove('detected');
+          detectedLineInfo.textContent = '先頭行に推奨ファイル名が含まれる場合、自動抽出して本文から1行除去します';
+
+          if (!state.userEditedTool && meta.sourceTool) {
+            setSelectedTool(meta.sourceTool, false);
+          }
+
+          if (!state.userEditedTopic) {
+            const candidateTopic = sanitizeTopic(meta.yamlTitle || meta.firstHeading);
+            topicInput.value = candidateTopic;
+          }
+        }
+
+        updatePreview();
+      }
+
+      /**
+       * Select tool chip
+       */
+      function setSelectedTool(tool, isManual = false) {
+        if (!ALLOWED_TOOLS.includes(tool)) return;
+        state.selectedTool = tool;
+        if (isManual) {
+          state.userEditedTool = true;
+          state.extractedExactFilename = null;
+        }
+        for (const btn of chipButtons) {
+          btn.classList.toggle('active', btn.dataset.tool === tool);
+        }
+        updatePreview();
+      }
+
+      /**
+       * Compute current filename and full repository path
+       */
+      function computeTargetFileInfo() {
+        const targetDir = getNormalizedTargetDir();
+
+        let filename;
+        if (state.extractedExactFilename && !state.userEditedTool && !state.userEditedTopic) {
+          filename = state.extractedExactFilename;
+        } else {
+          const cleanTopic = sanitizeTopic(topicInput.value) || 'untitled';
+          filename = `${state.timestampJST}_${state.selectedTool}_${cleanTopic}.md`;
+        }
+
+        const fullPath = `${targetDir}/${filename}`;
+        return { targetDir, filename, fullPath };
+      }
+
+      /**
+       * Update preview box and character count
+       */
+      function updatePreview() {
+        const { fullPath } = computeTargetFileInfo();
+        pathPreview.textContent = fullPath;
+        charCount.textContent = `${markdownInput.value.length.toLocaleString()} 文字`;
+      }
+
+      /**
+       * Load settings from localStorage
+       */
+      function loadSettings() {
+        let saved = null;
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) saved = JSON.parse(raw);
+        } catch (_) {
+          saved = null;
+        }
+
+        ownerInput.value = saved?.owner || '';
+        repoInput.value = saved?.repo || '';
+        branchInput.value = saved?.branch || DEFAULT_BRANCH;
+        targetDirInput.value = saved?.targetDir || DEFAULT_TARGET_DIR;
+        patInput.value = saved?.pat || '';
+
+        const isConfigured = Boolean(
+          ownerInput.value.trim() &&
+          repoInput.value.trim() &&
+          patInput.value.trim()
+        );
+
+        updateConfigBadge(isConfigured);
+        settingsPanel.open = !isConfigured;
+        updatePreview();
+      }
+
+      function updateConfigBadge(isConfigured) {
+        if (isConfigured) {
+          configBadge.textContent = '設定済み';
+          configBadge.classList.remove('unconfigured');
+          configBadge.classList.add('ready');
+        } else {
+          configBadge.textContent = '未設定';
+          configBadge.classList.remove('ready');
+          configBadge.classList.add('unconfigured');
+        }
+      }
+
+      function showStatus(el, type, htmlContent) {
+        el.className = `status-box visible ${type}`;
+        el.innerHTML = htmlContent;
+      }
+
+      function hideStatus(el) {
+        el.className = 'status-box';
+        el.innerHTML = '';
+      }
+
+      function escapeHTML(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // Event Listeners: Settings
+      saveSettingsBtn.addEventListener('click', () => {
+        const owner = ownerInput.value.trim();
+        const repo = repoInput.value.trim();
+        const branch = branchInput.value.trim() || DEFAULT_BRANCH;
+        const targetDir = getNormalizedTargetDir();
+        const pat = patInput.value.trim();
+
+        branchInput.value = branch;
+        targetDirInput.value = targetDir;
+
+        const payload = { owner, repo, branch, targetDir, pat };
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (err) {
+          showStatus(settingsStatus, 'error', `<div class="status-title">保存エラー</div>localStorageへの保存に失敗しました: ${escapeHTML(err.message)}`);
+          return;
+        }
+
+        const isConfigured = Boolean(owner && repo && pat);
+        updateConfigBadge(isConfigured);
+        updatePreview();
+
+        if (isConfigured) {
+          showStatus(settingsStatus, 'success', '設定をブラウザに保存しました。');
+          setTimeout(() => {
+            settingsPanel.open = false;
+            hideStatus(settingsStatus);
+          }, 700);
+        } else {
+          showStatus(settingsStatus, 'info', '保存しましたが、未入力の必須項目（Owner / Repository / PAT）があります。');
+        }
+      });
+
+      clearSettingsBtn.addEventListener('click', () => {
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch (_) {
+          // ignore
+        }
+        ownerInput.value = '';
+        repoInput.value = '';
+        branchInput.value = DEFAULT_BRANCH;
+        targetDirInput.value = DEFAULT_TARGET_DIR;
+        patInput.value = '';
+
+        updateConfigBadge(false);
+        updatePreview();
+        showStatus(settingsStatus, 'info', 'ブラウザに保存されていた設定をクリアしました。');
+      });
+
+      targetDirInput.addEventListener('input', () => {
+        analyzeMarkdown(markdownInput.value, { forceOverrideManual: false });
+      });
+
+      // Event Listeners: Clipboard Paste & Clear
+      pasteBtn.addEventListener('click', async () => {
+        clipboardNotice.classList.remove('visible');
+        clipboardNotice.textContent = '';
+
+        if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+          clipboardNotice.textContent = 'この環境ではクリップボード読み取りAPIが利用できません。テキストエリアをタップして手動で貼り付けてください。';
+          clipboardNotice.classList.add('visible');
+          markdownInput.focus();
+          return;
+        }
+
+        try {
+          const text = await navigator.clipboard.readText();
+          if (!text) {
+            clipboardNotice.textContent = 'クリップボードにテキストがありません。コピーしてから再度お試しください。';
+            clipboardNotice.classList.add('visible');
+            return;
+          }
+          markdownInput.value = text;
+          hideStatus(submitResult);
+          analyzeMarkdown(text, { forceOverrideManual: true });
+        } catch (_) {
+          clipboardNotice.textContent = 'クリップボードへのアクセスが拒否されました。テキストエリアを長押し（または Ctrl+V / Cmd+V）して手動で貼り付けてください。';
+          clipboardNotice.classList.add('visible');
+          markdownInput.focus();
+        }
+      });
+
+      function resetEditorState() {
+        markdownInput.value = '';
+        topicInput.value = '';
+        clipboardNotice.classList.remove('visible');
+        state.userEditedTool = false;
+        state.userEditedTopic = false;
+        state.extractedExactFilename = null;
+        state.detectedHeaderLineRaw = null;
+        state.timestampLockedFromExtract = false;
+        state.timestampJST = formatJSTTimestamp(new Date());
+        stripLineLabel.classList.remove('detected');
+        detectedLineInfo.textContent = '先頭行に推奨ファイル名が含まれる場合、自動抽出して本文から1行除去します';
+        updatePreview();
+      }
+
+      clearTextBtn.addEventListener('click', () => {
+        resetEditorState();
+        hideStatus(submitResult);
+      });
+
+      // Event Listeners: Markdown Textarea paste & input
+      markdownInput.addEventListener('paste', () => {
+        clipboardNotice.classList.remove('visible');
+        // Wait for textarea value update on the next microtask/tick
+        setTimeout(() => {
+          analyzeMarkdown(markdownInput.value, { forceOverrideManual: true });
+        }, 0);
+      });
+
+      markdownInput.addEventListener('input', () => {
+        if (!markdownInput.value.trim()) {
+          state.userEditedTool = false;
+          state.userEditedTopic = false;
+          state.extractedExactFilename = null;
+          state.timestampLockedFromExtract = false;
+        }
+        analyzeMarkdown(markdownInput.value, { forceOverrideManual: false });
+      });
+
+      // Event Listeners: Tool Chips & Topic Input
+      for (const btn of chipButtons) {
+        btn.addEventListener('click', () => {
+          setSelectedTool(btn.dataset.tool, true);
+        });
+      }
+
+      topicInput.addEventListener('compositionstart', () => {
+        state.isComposingTopic = true;
+      });
+
+      topicInput.addEventListener('compositionend', () => {
+        state.isComposingTopic = false;
+        state.userEditedTopic = true;
+        state.extractedExactFilename = null;
+        updatePreview();
+      });
+
+      topicInput.addEventListener('input', (e) => {
+        state.userEditedTopic = true;
+        state.extractedExactFilename = null;
+        if (!e.isComposing && !state.isComposingTopic) {
+          updatePreview();
+        }
+      });
+
+      topicInput.addEventListener('blur', () => {
+        if (topicInput.value) {
+          topicInput.value = sanitizeTopic(topicInput.value);
+        }
+        updatePreview();
+      });
+
+      refreshTimeBtn.addEventListener('click', () => {
+        state.timestampJST = formatJSTTimestamp(new Date());
+        state.timestampLockedFromExtract = false;
+        if (state.extractedExactFilename) {
+          // Replace leading YYYYMMDD_HHMM in exact filename while keeping remainder
+          state.extractedExactFilename = state.extractedExactFilename.replace(
+            /^\d{8}_\d{4}/,
+            state.timestampJST
+          );
+        }
+        updatePreview();
+      });
+
+      // Keep unlocked JST timestamp fresh
+      setInterval(() => {
+        if (!state.timestampLockedFromExtract) {
+          const nowStamp = formatJSTTimestamp(new Date());
+          if (nowStamp !== state.timestampJST) {
+            state.timestampJST = nowStamp;
+            updatePreview();
+          }
+        }
+      }, 15000);
+
+      // Event Listener: Submit to GitHub Contents API (PUT, Fail-Closed without sha)
+      submitBtn.addEventListener('click', async () => {
+        hideStatus(submitResult);
+
+        const owner = ownerInput.value.trim();
+        const repo = repoInput.value.trim();
+        const branch = branchInput.value.trim() || DEFAULT_BRANCH;
+        const pat = patInput.value.trim();
+
+        if (!owner || !repo || !pat) {
+          settingsPanel.open = true;
+          showStatus(
+            submitResult,
+            'error',
+            '<div class="status-title">設定が不足しています</div>上部の「GitHub 接続設定」から Owner、Repository、Personal Access Token を入力・保存してください。'
+          );
+          return;
+        }
+
+        const rawMarkdown = markdownInput.value;
+        if (!rawMarkdown.trim()) {
+          showStatus(
+            submitResult,
+            'error',
+            '<div class="status-title">本文が空です</div>保存するMarkdownテキストを入力または貼り付けてください。'
+          );
+          return;
+        }
+
+        // Prepare final body (optionally strip detected recommended filename first line)
+        const hasDetectedLine = Boolean(detectRecommendedFilenameLine(rawMarkdown));
+        let finalMarkdown = rawMarkdown;
+        if (hasDetectedLine && stripFilenameLineCheckbox.checked) {
+          finalMarkdown = removeFirstLineFromMarkdown(rawMarkdown);
+        }
+
+        if (!finalMarkdown.trim()) {
+          showStatus(
+            submitResult,
+            'error',
+            '<div class="status-title">保存可能な本文がありません</div>推奨ファイル名行を除いた後の本文が空になっています。'
+          );
+          return;
+        }
+
+        const { filename, fullPath } = computeTargetFileInfo();
+        const encodedPath = encodeGitHubPath(fullPath);
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}`;
+
+        // Fail-Closed: Never include `sha` so existing files are never overwritten
+        const requestBody = {
+          message: `inbox: add ${filename}`,
+          content: encodeBase64UTF8(finalMarkdown),
+          branch
+        };
+
+        submitBtn.disabled = true;
+        const originalBtnText = submitBtn.textContent;
+        submitBtn.textContent = '⏳ GitHubへ送信中...';
+
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'PUT',
+            headers: {
+              'Authorization': `Bearer ${pat}`,
+              'Accept': 'application/vnd.github+json',
+              'X-GitHub-Api-Version': '2022-11-28',
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(requestBody)
+          });
+
+          const data = await response.json().catch(() => ({}));
+
+          if (response.ok) {
+            const fallbackUrl = `https://github.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/blob/${encodeURIComponent(branch)}/${encodedPath}`;
+            const fileUrl = data?.content?.html_url || fallbackUrl;
+
+            showStatus(
+              submitResult,
+              'success',
+              `<div class="status-title">✅ 保存完了（HTTP ${response.status}）</div>` +
+              `<div>保存先: <code>${escapeHTML(fullPath)}</code></div>` +
+              `<div style="margin-top:6px;"><a href="${escapeHTML(fileUrl)}" target="_blank" rel="noopener noreferrer">GitHubでファイルを開く ↗</a></div>`
+            );
+
+            resetEditorState();
+          } else {
+            const apiMsg = data?.message || response.statusText || 'Unknown API Error';
+            let hint = '';
+            if (response.status === 401) {
+              hint = 'PAT（Personal Access Token）が無効または期限切れです。設定パネルのトークンを確認してください。';
+            } else if (response.status === 403) {
+              hint = '権限不足またはレート制限です。Fine-grained PAT の Contents 権限（Read and write）と対象リポジトリ設定を確認してください。';
+            } else if (response.status === 404) {
+              hint = 'リポジトリまたはブランチが見つかりません。Owner / Repository / Branch 名、およびPATのアクセス対象リポジトリを確認してください。';
+            } else if (response.status === 409) {
+              hint = 'ブランチの状態競合が発生しました。数秒待ってから再度保存してください。';
+            } else if (response.status === 422) {
+              hint = '同名ファイルが既に存在するため上書き防止（Fail-Closed）により停止したか、パス指定が不正です。時刻更新またはトピック名を変更して再試行してください。';
+            }
+
+            showStatus(
+              submitResult,
+              'error',
+              `<div class="status-title">❌ 保存失敗（HTTP ${response.status}）</div>` +
+              (hint ? `<div style="margin-bottom:4px;">${escapeHTML(hint)}</div>` : '') +
+              `<div style="font-size:0.8rem;opacity:0.9;">API Message: <code>${escapeHTML(apiMsg)}</code></div>`
+            );
+          }
+        } catch (err) {
+          showStatus(
+            submitResult,
+            'error',
+            `<div class="status-title">❌ 通信エラー</div>` +
+            `<div>ネットワーク接続を確認してから再度お試しください。（入力内容は保持されています）</div>` +
+            `<div style="font-size:0.8rem;opacity:0.9;margin-top:4px;">詳細: <code>${escapeHTML(err.message || String(err))}</code></div>`
+          );
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = originalBtnText;
+        }
+      });
+
+      // Initialize
+      loadSettings();
+    })();
+  </script>
+</body>
+</html>
